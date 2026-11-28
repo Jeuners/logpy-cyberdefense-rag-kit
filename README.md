@@ -5,8 +5,10 @@ on your own machine via [Ollama](https://ollama.com) (`nomic-embed-text`) — no
 leaves your computer. Includes a **prompt-injection hardening layer** for when an
 LLM agent consumes the results.
 
-This kit ships **no security dataset** — only code (MIT) and a tiny self-written
-sample so it runs out of the box. Point it at your own data.
+This kit ships a **ready-to-use open security dataset** — 2,514 Q&A built *only* from
+public-domain / attribution-licensed sources (**CISA KEV** + **MITRE ATT&CK**) — plus
+the code (MIT). Clone it and it works. Bring a bigger corpus when you want more.
+See [`DATASET.md`](DATASET.md) for sources and licenses.
 
 ## Quickstart
 
@@ -15,8 +17,8 @@ ollama pull nomic-embed-text            # one-time: the embedding model
 pip install -r requirements.txt         # just numpy
 cp config.example.env .env              # optional: paths + ollama endpoint
 
-python build_index.py --input examples/sample.jsonl --out index
-python search.py "how do I detect lateral movement?" --full
+python build_index.py --input data/security_qa.jsonl --out index   # ships ready to use
+python search.py "scheduled task persistence on windows" --full
 python rag_server.py                    # http://127.0.0.1:8799
 ```
 
