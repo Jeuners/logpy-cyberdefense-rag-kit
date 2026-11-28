@@ -28,6 +28,21 @@ curl -s localhost:8799/search -d '{"query":"weak TLS ciphers","k":3}'
 curl -s localhost:8799/search_text -d 'prompt injection in RAG'
 ```
 
+## Why it fits on your laptop (the trick)
+
+You don't embed a giant corpus — you **distil** it. A 60+ GB security dataset is
+mostly code, tarballs and raw dumps; the useful part is a few tens of thousands of
+**curated question/answer pairs** (~400 MB of text). Only those get embedded, into a
+~286 MB index. The result: instant local search, answers that come straight from the
+curated text (no generation, **no hallucination**), and a tiny embedding model is all
+you need — no big LLM, no cloud, nothing leaves your machine.
+
+So: point `--input` at a **curated Q&A JSONL**, never at a raw corpus.
+
+```
+60+ GB raw dataset  →  ~53k curated {q,a} pairs (~400 MB)  →  ~286 MB local index
+```
+
 ## Dataset format
 
 One JSON object per line:
