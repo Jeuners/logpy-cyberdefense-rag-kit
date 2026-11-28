@@ -1,0 +1,2 @@
+numpy>=1.24
+# everything else is Python standard library; embeddings run on local Ollama
