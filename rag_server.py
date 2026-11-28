@@ -26,7 +26,7 @@ def do_search(query, k=5, full=False):
     for h in common.topk(common.embed_one(query), VECS_N, METAS, k):
         a = h["a"]
         if HARDEN:
-            a = harden.harden(a)
+            a = harden.harden(a, max_chars=None if full else harden.SHORT_CHARS)
         elif not full:
             a = a[:harden.SHORT_CHARS]
         out.append({"score": h["score"], "q": h["q"], "a": a})
@@ -50,17 +50,33 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = int(self.headers.get("content-length", 0))
+        if n > 1_000_000:
+            self._send(413, {"error": "body too large"})
+            return
         body = self.rfile.read(n).decode("utf-8", "replace")
-        if self.path.startswith("/search_text"):
-            self._send(200, {"results": do_search(body.strip())})
-        elif self.path.startswith("/search"):
-            try:
-                d = json.loads(body)
-            except Exception:
-                d = {"query": body}
-            self._send(200, {"results": do_search(d.get("query", ""), int(d.get("k", 5)), bool(d.get("full")))})
-        else:
-            self._send(404, {"error": "not found"})
+        try:
+            if self.path.startswith("/search_text"):
+                q = body.strip()
+            elif self.path.startswith("/search"):
+                try:
+                    d = json.loads(body)
+                except Exception:
+                    d = {"query": body}
+                q = (d.get("query") or "").strip()
+                try:
+                    k = int(d.get("k", 5))
+                except (TypeError, ValueError):
+                    k = 5
+                if not q:
+                    self._send(400, {"error": "empty query"}); return
+                self._send(200, {"results": do_search(q, k, bool(d.get("full")))}); return
+            else:
+                self._send(404, {"error": "not found"}); return
+            if not q:
+                self._send(400, {"error": "empty query"}); return
+            self._send(200, {"results": do_search(q)})
+        except Exception as e:
+            self._send(503, {"error": "search failed", "detail": str(e)[:200]})
 
     def log_message(self, *a):
         pass
